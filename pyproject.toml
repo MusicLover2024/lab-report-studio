@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logisim-report-gen"
+version = "1.7.0"
+description = "通用实验报告生成器：给定实验目标或用学校模板，生成 docx 报告、体检打分并改写；数电/电路实验支持 .circ 自动出图，可接大模型"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "logisim-report-gen contributors" }]
+keywords = ["lab-report", "docx", "logisim", "digital-electronics", "education",
+            "report-generator", "llm", "template"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Education",
+    "Topic :: Office/Business :: Office Suites",
+]
+dependencies = ["python-docx>=1.0", "Pillow>=9.0"]
+
+[project.optional-dependencies]
+# 转格式：mammoth 读 docx，PyMuPDF 出 pdf/png（都是纯 python wheel，不需要 Word/LibreOffice）
+export = ["mammoth>=1.6", "PyMuPDF>=1.23"]
+all = ["mammoth>=1.6", "PyMuPDF>=1.23", "pywin32>=306; sys_platform == 'win32'"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+lrg = "lrg.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/MusicLover2024/logisim-report-gen"
+"Bug Tracker" = "https://github.com/MusicLover2024/logisim-report-gen/issues"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["lrg*"]
+
+[tool.setuptools.package-data]
+lrg = ["data/*.json", "data/banks/*.json", "java/*.java", "web/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

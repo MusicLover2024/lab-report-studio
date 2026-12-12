@@ -1,0 +1,70 @@
+name: Bug 报告
+description: 生成失败、排版错位、体检分数不对……都报这里
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        大部分问题都出在模板结构上，能附上脱敏后的 `.docx` / `.circ` 会快很多。
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 终端执行 `lrg --version`，或直接看窗口标题栏
+      placeholder: lrg 1.7.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: channel
+    attributes:
+      label: 从哪儿用的
+      options:
+        - 桌面应用（lrg app / 打开应用.bat）
+        - 命令行（lrg ...）
+        - 浏览器工作台（lrg web）
+        - 双击 bat
+    validations:
+      required: true
+
+  - type: input
+    id: command
+    attributes:
+      label: 复现命令
+      description: 桌面应用下方那行「等价命令」直接复制过来即可
+      placeholder: lrg gen --goal "同步模5计数器" --circ 实验6.circ --offline
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望什么
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际什么
+      description: 报错原文贴全，别截断
+      render: shell
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: 系统
+      options: [Windows 11, Windows 10, macOS, Linux]
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他信息
+      description: 日志、截图、模板结构（`lrg template show 模板.docx` 的输出）
+    validations:
+      required: false

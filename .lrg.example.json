@@ -1,0 +1,21 @@
+{
+  "name": "张三",
+  "sid": "202600000000",
+  "grade": "2026",
+  "klass": "9",
+  "teacher": "王老师",
+  "date": "2026-01-01",
+  "course": "电子技术基础",
+  "school_title": "",
+  "profile": "digital",
+  "template": "",
+  "llm": {
+    "provider": "deepseek",
+    "model": "deepseek-chat",
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "temperature": 0.4,
+    "timeout": 120,
+    "max_tokens": 4000
+  }
+}

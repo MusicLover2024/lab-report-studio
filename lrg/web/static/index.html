@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验报告工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">LRG</span>
+    <div>
+      <h1>实验报告工作台</h1>
+      <p class="sub">Logisim / Lab Report Generator · 本地运行，文件不出这台电脑</p>
+    </div>
+  </div>
+  <div class="status" id="status">
+    <span class="dot" data-k="llm"></span><span id="st-llm">模型…</span>
+    <span class="dot" data-k="java"></span><span id="st-java">Java…</span>
+    <span class="dot" data-k="fmt"></span><span id="st-fmt">格式…</span>
+  </div>
+</header>
+
+<main class="shell">
+  <!-- 左：输入 -->
+  <section class="panel form">
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-task="gen">出报告</button>
+      <button class="tab" data-task="audit">体检</button>
+      <button class="tab" data-task="polish">润色</button>
+      <button class="tab" data-task="template">模板分析</button>
+      <button class="tab" data-task="convert">转格式</button>
+      <button class="tab" data-task="settings">设置</button>
+    </nav>
+
+    <div class="tabbody" id="tab-gen">
+      <label class="field">
+        <span>实验目标 <em>一句话就行</em></span>
+        <input id="goal" placeholder="例：同步模5计数器与11011序列发生器">
+      </label>
+      <div class="row2">
+        <label class="field">
+          <span>学科口径</span>
+          <select id="profile"><option value="">自动判断</option></select>
+        </label>
+        <label class="field">
+          <span>文件名</span>
+          <input id="outname" placeholder="报告.docx">
+        </label>
+      </div>
+      <div class="drop" id="drop-circ" data-field="circ" data-accept=".circ,.xml">
+        <b>电路文件 .circ</b>
+        <span>拖进来，或点击选择 —— 会自动渲染成图插进正文</span>
+      </div>
+      <div class="drop" id="drop-template" data-field="template" data-accept=".docx">
+        <b>老师的模板 .docx</b>
+        <span>可选；上传后按它的章节行填，不传就用内置版式</span>
+      </div>
+      <div class="field">
+        <span>同时导出</span>
+        <div class="chips" id="formats">
+          <label><input type="checkbox" value="pdf" checked><i>PDF</i></label>
+          <label><input type="checkbox" value="md"><i>Markdown</i></label>
+          <label><input type="checkbox" value="html"><i>HTML</i></label>
+          <label><input type="checkbox" value="txt"><i>TXT</i></label>
+          <label><input type="checkbox" value="png"><i>PNG</i></label>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="do-audit" checked> 生成后自动体检</label>
+      <label class="check"><input type="checkbox" id="offline"> 离线（不调模型，出可填空的骨架）</label>
+      <button class="primary" data-run="gen">生成报告</button>
+    </div>
+
+    <div class="tabbody hidden" id="tab-audit">
+      <div class="drop" data-field="docx" data-accept=".docx">
+        <b>要体检的 .docx</b><span>拖进来，或点击选择</span>
+      </div>
+      <label class="field"><span>学科口径</span>
+        <select id="profile-audit"><option value="">自动判断</option></select></label>
+      <button class="primary" data-run="audit">开始体检</button>
+      <p class="hint">体检看：章节是否齐全、每节字数、图与图题是否对得上、设计链（真值表→卡诺图→表达式→电路）、占位符有没有清干净。</p>
+    </div>
+
+    <div class="tabbody hidden" id="tab-polish">
+      <div class="drop" data-field="docx" data-accept=".docx">
+        <b>要润色的 .docx</b><span>拖进来，或点击选择</span>
+      </div>
+      <label class="field"><span>学科口径</span>
+        <select id="profile-polish"><option value="">自动判断</option></select></label>
+      <div class="field"><span>顺带导出</span>
+        <div class="chips" id="formats-polish">
+          <label><input type="checkbox" value="pdf" checked><i>PDF</i></label>
+          <label><input type="checkbox" value="md"><i>Markdown</i></label>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="force"> 没挑出问题也重写一遍</label>
+      <label class="check"><input type="checkbox" id="offline-polish"> 只体检（不调模型）</label>
+      <button class="primary" data-run="polish">体检并润色</button>
+      <p class="hint">只改文字和段落结构；模板行、图片、你自己填的数值和图题都会原地保留。</p>
+    </div>
+
+    <div class="tabbody hidden" id="tab-template">
+      <div class="drop" data-field="template" data-accept=".docx">
+        <b>老师的模板 .docx</b><span>拖进来，先看它每一行是什么、有没有对上</span>
+      </div>
+      <label class="field"><span>学科口径</span>
+        <select id="profile-template"><option value="">自动判断</option></select></label>
+      <button class="primary" data-run="template">分析模板</button>
+    </div>
+
+    <div class="tabbody hidden" id="tab-convert">
+      <div class="drop" data-field="docx" data-accept=".docx">
+        <b>要转换的 .docx</b><span>拖进来，或点击选择</span>
+      </div>
+      <div class="field"><span>转成</span>
+        <div class="chips" id="formats-convert">
+          <label><input type="checkbox" value="pdf" checked><i>PDF</i></label>
+          <label><input type="checkbox" value="html" checked><i>HTML</i></label>
+          <label><input type="checkbox" value="md" checked><i>Markdown</i></label>
+          <label><input type="checkbox" value="txt"><i>TXT</i></label>
+          <label><input type="checkbox" value="png"><i>PNG</i></label>
+        </div>
+      </div>
+      <button class="primary" data-run="convert">开始转换</button>
+      <p class="hint">纯 Python 转：不需要装 Word / LibreOffice / pandoc。</p>
+    </div>
+
+    <div class="tabbody hidden" id="tab-settings">
+      <h3>报告抬头</h3>
+      <div class="row2">
+        <label class="field"><span>姓名</span><input id="m-name"></label>
+        <label class="field"><span>学号</span><input id="m-sid"></label>
+        <label class="field"><span>年级</span><input id="m-grade" placeholder="2026"></label>
+        <label class="field"><span>班号</span><input id="m-klass"></label>
+        <label class="field"><span>指导教师</span><input id="m-teacher"></label>
+        <label class="field"><span>课程名</span><input id="m-course" placeholder="电子技术基础"></label>
+      </div>
+      <button class="ghost" id="save-meta">保存到头文件</button>
+      <h3>大模型（可选）</h3>
+      <p class="hint" id="llm-desc">—</p>
+      <p class="hint">要接模型，在命令行里跑一次即可，Key 不会进这个页面：
+        <code>lrg init --provider deepseek --api-key sk-…</code></p>
+      <button class="ghost" data-run="llm">测试连通性</button>
+      <h3>内置实验</h3>
+      <div class="specs" id="specs"></div>
+    </div>
+  </section>
+
+  <!-- 右：输出 -->
+  <section class="panel output">
+    <div class="cmdbar">
+      <code id="cmdline">等待任务…</code>
+      <button class="mini" id="copy-cmd">复制命令</button>
+    </div>
+
+    <div class="score" id="score" hidden>
+      <div class="ring" id="ring"><span id="ring-num">0</span></div>
+      <div>
+        <h3 id="score-title">体检结果</h3>
+        <p id="score-sum" class="hint"></p>
+      </div>
+    </div>
+
+    <div class="files" id="files"></div>
+    <pre class="log" id="log">选左边，然后点按钮。</pre>
+  </section>
+</main>
+
+<footer class="foot">
+  <span id="foot-left">LRG · 本地工作台</span>
+  <span>产物目录：<code id="foot-root">out/_web/&lt;作业id&gt;/out/</code></span>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

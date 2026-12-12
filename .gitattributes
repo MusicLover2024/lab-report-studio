@@ -1,0 +1,18 @@
+# 统一换行符，避免 Windows/Linux 往返改出整文件 diff
+* text=auto eol=lf
+
+# Windows 批处理必须是 CRLF，否则 cmd 解析 goto/label 会出岔子
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制：不参与 diff、不转换换行
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.docx binary
+*.jar binary
+*.circ binary
+*.zip binary

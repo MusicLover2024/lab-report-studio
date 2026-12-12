@@ -1,0 +1,43 @@
+# ---- 个人/本机信息，绝不入库 ----
+.lrg.json
+*.local.json
+
+# ---- 学校下发的模板（版权归学校，不进公开仓库）----
+assets/实验报告模版.docx
+assets/*模版*.docx
+
+# ---- 生成物 ----
+/out/
+/figs/
+*.pdf
+!docs/**/*.pdf
+!examples/*.pdf
+
+# ---- Java 编译与 Logisim 本体 ----
+lrg/java/classes/
+*.class
+logisim.jar
+logisim_classes/
+vendor/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv*/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本机 pip 缓存（构建 wheel 用）
+.pipcache/
