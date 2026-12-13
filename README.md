@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](pyproject.toml)
 
-**[⬇ 下载 Windows 安装包](https://github.com/MusicLover2024/lab-report-studio/releases/latest)** · [功能](#它替你做的六件事) · [能用在哪些课](#能用在哪些课) · [命令行参考](docs/命令行.md)
+**[⬇ 下载 Windows 安装包](https://github.com/MusicLover2024/lab-report-studio/releases/latest)** · [下载页](https://musiclover2024.github.io/lab-report-studio/) · [功能](#它替你做的六件事) · [能用在哪些课](#能用在哪些课) · [命令行参考](docs/命令行.md)
 
 <img src="docs/img/app.png" alt="主界面" width="880">
 
