@@ -38,8 +38,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,export]" pyinstaller
-          python -m pip install wheel
+          python -m pip install -e ".[dev,export]" pyinstaller wheel setuptools
 
       - name: 先跑测试（不过就别发版）
         run: python -m pytest -ra
@@ -72,7 +71,8 @@ jobs:
           & $iscc "packaging\installer.iss" "/DMyVersion=${{ steps.v.outputs.version }}"
 
       - name: 打 wheel
-        run: python -m build --wheel
+        # 不能用 python -m build：上一步 PyInstaller 建了 build/ 目录，会把 build 包遮蔽掉
+        run: python -m pip wheel . --no-deps --no-build-isolation -w dist
 
       - name: 列一下产物
         shell: pwsh
