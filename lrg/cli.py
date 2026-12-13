@@ -9,6 +9,7 @@ import re
 import sys
 from pathlib import Path
 
+from . import __version__
 from . import ai as ai_mod
 from . import audit as audit_mod
 from . import build as build_mod
@@ -1022,6 +1023,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # `lrg --version` 是最常用的一行（提 issue 第一句就是它）；sub-parser 装不下全局参数，这里先接
+    probe = list(sys.argv[1:] if argv is None else argv)
+    if probe and probe[0] in ("-V", "--version", "-v"):
+        print(f"lrg {__version__}")
+        return 0
     ap = build_parser()
     a = ap.parse_args(argv)
     pf = getattr(a, "profile_file", None) or os.environ.get("LRG_PROFILE_FILE")
