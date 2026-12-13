@@ -104,3 +104,58 @@ def test_check_empty_repo_falls_back_to_default(monkeypatch):
 
 def test_describe_without_update():
     assert "已是最新" in U.describe(None)
+
+# ---------------------------------------------------------------- 限流兜底
+def _http_403() -> urllib.error.HTTPError:
+    return urllib.error.HTTPError("https://api.github.com/x", 403, "rate limit", {}, None)
+
+
+def test_rate_limited_falls_back_to_release_page(monkeypatch):
+    """API 403 时读网页跳转拿 tag：有新版本照样提示，且没有直链也不报错。"""
+    monkeypatch.setattr(U, "_get_json", lambda *a, **k: (_ for _ in ()).throw(_http_403()))
+    monkeypatch.setattr(U, "_tag_from_page",
+                        lambda *a, **k: ("v9.9.9", "https://github.com/o/r/releases/tag/v9.9.9", ""))
+    rel = U.check("o/r")
+    assert rel is not None and rel.version == "9.9.9"
+    assert rel.asset_url == ""                     # 兜底信息里没有附件
+    assert "v9.9.9" in rel.page_url
+
+
+def test_rate_limited_fallback_latest_is_not_an_update(monkeypatch):
+    """兜底读到的就是当前版本时，应当安静返回 None，而不是弹更新。"""
+    monkeypatch.setattr(U, "_get_json", lambda *a, **k: (_ for _ in ()).throw(_http_403()))
+    monkeypatch.setattr(U, "_tag_from_page",
+                        lambda *a, **k: (f"v{U.__version__}", "p", ""))
+    assert U.check("o/r") is None
+
+
+def test_rate_limited_without_fallback_raises(monkeypatch):
+    monkeypatch.setattr(U, "_get_json", lambda *a, **k: (_ for _ in ()).throw(_http_403()))
+    monkeypatch.setattr(U, "_tag_from_page", lambda *a, **k: ("", "", ""))
+    with pytest.raises(U.UpdateError) as e:
+        U.check("o/r")
+    assert "限流" in str(e.value)
+
+
+def test_tag_from_page_reads_location(monkeypatch):
+    """_tag_from_page 只认 Location 里的 tag 路径。"""
+    class _Boom(Exception):
+        pass
+
+    class _Resp:
+        headers = {"Location": "https://github.com/o/r/releases/tag/v3.1.4"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    class _Opener:
+        def open(self, req, timeout=0):
+            raise urllib.error.HTTPError("u", 302, "found", {"Location":
+                "https://github.com/o/r/releases/tag/v3.1.4"}, None)
+
+    monkeypatch.setattr(U.urllib.request, "build_opener", lambda *a: _Opener())
+    tag, page, _ = U._tag_from_page("o/r")
+    assert tag == "v3.1.4" and page.endswith("/releases/tag/v3.1.4")

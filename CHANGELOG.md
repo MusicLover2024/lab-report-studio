@@ -27,6 +27,7 @@
 
 - `lrg --version` 之前不存在（argparse 子命令装不下全局参数），现在 `main()` 先探一次 `-V/--version`。
 - 冻结后 `installer`/`generator` 取模板目录走 `_MEIPASS`，内置模板在 exe 里也能读。
+- 更新检查在共享出口撞上 GitHub 限额（403/429）时，退回读 `releases/latest` 的网页跳转拿版本号，不再直接报「限流」。
 
 ## [1.7.0] — 2026-12-12
 

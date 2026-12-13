@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -65,6 +66,42 @@ def _get_json(url: str, timeout: float = TIMEOUT) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """不跟跳转：只需要 `/releases/latest` 落到哪个 tag。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401
+        return None
+
+
+def _tag_from_page(repo: str, timeout: float = TIMEOUT) -> tuple[str, str, str]:
+    """API 被限流时的兜底：读网页 `/releases/latest` 的跳转，拿到 tag 与说明。
+
+    返回 `(tag, 页面地址, 页面正文里的版本说明)`；拿不到就返回空。
+    """
+    url = f"https://github.com/{repo}/releases/latest"
+    opener = urllib.request.build_opener(_NoRedirect)
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    try:
+        with opener.open(req, timeout=timeout) as r:      # 真返回 200：已经不是跳转了
+            html = r.read().decode("utf-8", "ignore")
+            page = url
+    except urllib.error.HTTPError as e:
+        loc = e.headers.get("Location") or ""
+        m = re.search(r"/releases/tag/([^/?#]+)", loc)
+        if not m:
+            return "", "", ""
+        tag = urllib.parse.unquote(m.group(1))
+        page = f"https://github.com/{repo}/releases/tag/{m.group(1)}"
+        html = ""
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return "", "", ""
+    if not html:                                            # 没拿到正文就只回 tag
+        return tag, page, ""
+    body = re.sub(r"<[^>]+>", " ", html)
+    body = re.sub(r"\s+", " ", body)
+    return tag, page, body[:400]
+
+
 def _pick_asset(assets: list[dict]) -> dict:
     """安装包优先，其次绿色版 zip，最后随便挑一个下载类资源。"""
     def score(a: dict) -> int:
@@ -92,6 +129,12 @@ def check(repo: str = "", timeout: float = TIMEOUT) -> Release | None:
                 f"取不到 {repo} 的版本信息（404）：确认仓库名没写错、并且已经发过 Release"
             ) from e
         if e.code in (403, 429):
+            # 共享出口（公司/校园网、部分代理）很容易撞限额；退回网页读 tag，
+            # 拿不到再报错，能拿到就照常判断版本。
+            tag, page, _ = _tag_from_page(repo, timeout)
+            if tag:
+                rel = Release(version=tag.lstrip("vV"), tag=tag, page_url=page)
+                return rel if rel.newer else None
             raise UpdateError("GitHub 限流了，过一会儿再试") from e
         raise UpdateError(f"GitHub 返回 {e.code}") from e
     except urllib.error.URLError as e:
