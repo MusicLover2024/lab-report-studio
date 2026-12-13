@@ -1,0 +1,102 @@
+name: Release
+
+# 打一个 v* 的 tag 推上来，这里自动出：
+#   1. LabReportStudio-Setup-<版本>.exe   （Inno Setup 安装包，用户直接装）
+#   2. LabReportStudio-<版本>-win64.zip  （绿色版，解压即用）
+#   3. lab_report_studio-<版本>-py3-none-any.whl（pip 安装）
+# 然后挂到 GitHub Release 上，下载页指向 releases/latest。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:        # 手动也能跑一次试试
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: 打 Windows 包
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 读版本号
+        id: v
+        shell: pwsh
+        run: |
+          $init = Get-Content lrg/__init__.py -Raw
+          if ($init -match '__version__\s*=\s*"([^"]+)"') {
+            "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+          } else { throw "读不到 __version__" }
+
+      - name: 装依赖
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,export]" pyinstaller
+          python -m pip install wheel
+
+      - name: 先跑测试（不过就别发版）
+        run: python -m pytest -ra
+
+      - name: PyInstaller 打包
+        shell: pwsh
+        run: python -m PyInstaller packaging/lrg.spec --noconfirm --distpath dist --workpath build/pyi
+
+      - name: 附上安装脚本与说明
+        shell: pwsh
+        run: |
+          Copy-Item packaging/Install.ps1   dist/LabReportStudio/ -Force
+          Copy-Item packaging/安装.bat      dist/LabReportStudio/ -Force
+          Copy-Item packaging/使用说明.txt   dist/LabReportStudio/ -Force
+          Copy-Item LICENSE                 dist/LabReportStudio/ -Force
+
+      - name: 打绿色版 zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/LabReportStudio/* `
+            -DestinationPath "dist/LabReportStudio-${{ steps.v.outputs.version }}-win64.zip" `
+            -CompressionLevel Optimal
+
+      - name: 装 Inno Setup 并出安装包
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe 没找到" }
+          & $iscc "packaging\installer.iss" "/DMyVersion=${{ steps.v.outputs.version }}"
+
+      - name: 打 wheel
+        run: python -m build --wheel
+
+      - name: 列一下产物
+        shell: pwsh
+        run: Get-ChildItem dist -File | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
+
+      - name: 发布到 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 实验报告工作台 ${{ steps.v.outputs.version }}
+          tag_name: v${{ steps.v.outputs.version }}
+          generate_release_notes: true
+          body: |
+            ## 下载哪个？
+
+            | 你的情况 | 下这个 |
+            | --- | --- |
+            | Windows 10/11，想装一下就用 | `LabReportStudio-Setup-*.exe` |
+            | 不想安装 / 放 U 盘里带着 | `LabReportStudio-*-win64.zip`（解压后双击 `安装.bat` 或直接跑 exe） |
+            | 用 pip / 已经装了 Python | `lab_report_studio-*-py3-none-any.whl` |
+
+            装好之后，程序每次启动会自己问一次有没有新版本；也可以在「设置」里点「检查更新」。
+          files: |
+            dist/LabReportStudio-Setup-*.exe
+            dist/LabReportStudio-*-win64.zip
+            dist/lab_report_studio-*-py3-none-any.whl
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

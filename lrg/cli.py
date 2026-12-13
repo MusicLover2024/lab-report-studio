@@ -17,12 +17,16 @@ from . import config as cfg_mod
 from . import convert as convert_mod
 from . import matcher, readback as readback_mod, render, writers
 from . import llm as llm_mod
+from . import template as tplib
 from . import tpl as tpl_mod
 from .model import (Meta, Spec, SpecError, detect_profile, load_library,
                     load_profiles_file, profiles, save_spec, sections_for,
                     use_profile_file)
 
-ROOT = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):            # PyInstaller 打的 exe：产物放 exe 旁边
+    ROOT = Path(sys.executable).resolve().parent
+else:
+    ROOT = Path(__file__).resolve().parent.parent
 FIG_ROOT = ROOT / "figs"
 OUT_ROOT = ROOT / "out"
 
@@ -294,6 +298,20 @@ def cmd_check(a) -> int:
 # ------------------------------------------------------------------ 新流程
 def cmd_template(a) -> int:
     """template list | new | analyze —— 模板三件事。"""
+    if a.action == "list":
+        rows = tplib.builtin_templates()
+        if not rows:
+            print("没有内置模板登记表（lrg/data/templates.json 缺失）。")
+            return 1
+        print(f"内置模板 {len(rows)} 份（`lrg gen --template <名字或 id> --goal \"...\"` 直接用）：")
+        print("-" * 96)
+        print(f"{'id':11s} {'名字':10s} {'纸张':4s} {'学科':12s} 说明")
+        for t in rows:
+            print(f"{t.get('id',''):11s} {t.get('name',''):10s} "
+                  f"{str(t.get('paper','')).upper():4s} {t.get('profile',''):12s} {t.get('desc','')}")
+        print("-" * 96)
+        print("用自己的模板：`--template D:\\\\我的模板.docx`（自动识别章节行，认不出来会告诉你）")
+        return 0
     if a.action == "new":
         from .template import build_template
         prof = a.profile or "digital"
@@ -380,13 +398,18 @@ def cmd_plan(a) -> int:
     if not goal:
         print('用法: python -m lrg plan --goal "测定 xx 的 xx 并分析误差"')
         return 2
+    tpl_path, tpl_prof = tplib.resolve_template(getattr(a, "template", None))
+    if getattr(a, "template", None) and tpl_path is None:
+        names = "、".join(t.get("name", "") for t in tplib.builtin_templates())
+        print(f"没找到模板「{a.template}」。内置模板: {names}；也可以直接给 .docx 路径。")
+        return 2
     cfg = _llm_cfg(a)
-    prof = a.profile or detect_profile(goal)
+    prof = a.profile or tpl_prof or detect_profile(goal)
     if getattr(a, "offline", False) or not cfg.available():
         print(f"[离线] 学科预设 {prof}（{profiles().get(prof, {}).get('name', '')}）")
         _print_sections(sections_for(prof))
-        if getattr(a, "template", None):
-            _print_template_gap(a.template, sections_for(prof))
+        if tpl_path:
+            _print_template_gap(str(tpl_path), sections_for(prof))
         print(f"\n模型配置: {cfg.describe()}")
         print("填好 Key 后可用大模型自动改写大纲：python -m lrg init --provider deepseek --api-key sk-xxx")
         return 0
@@ -412,10 +435,15 @@ def cmd_gen(a) -> int:
     """gen --goal "..." —— 通用实验报告：大模型写作 / 离线脚手架，二选一。"""
     goal = " ".join(a.goal or []).strip()
     if not goal:
-        print('用法: python -m lrg gen --goal "做一个 xx 实验报告" [--template 你的.docx]')
+        print('用法: python -m lrg gen --goal "做一个 xx 实验报告" [--template 化学|你的.docx]')
+        return 2
+    tpl_path, tpl_prof = tplib.resolve_template(getattr(a, "template", None))
+    if getattr(a, "template", None) and tpl_path is None:
+        names = "、".join(t.get("name", "") for t in tplib.builtin_templates())
+        print(f"没找到模板「{a.template}」。内置模板: {names}；也可以直接给 .docx 路径。")
         return 2
     cfg = _llm_cfg(a)
-    prof = a.profile or detect_profile(goal)
+    prof = a.profile or tpl_prof or detect_profile(goal)
     use_llm = (not getattr(a, "offline", False)) and cfg.available()
     ctx = writers.guess_ctx(goal, title=a.title or "", profile=prof, course=a.course or "")
 
@@ -479,7 +507,7 @@ def cmd_gen(a) -> int:
         meta.course = spec.course
     out = Path(a.out) if a.out else OUT_ROOT / f"{spec.id}_{meta.date}.docx"
     resolver = (lambda name: _resolve_figure(png_index, name)) if png_index else None
-    path, builder = build_mod.build_report(spec, meta, out, template=a.template,
+    path, builder = build_mod.build_report(spec, meta, out, template=str(tpl_path) if tpl_path else None,
                                            fig_resolver=resolver)
     if builder.mapping:
         if builder.mapping.missing:
@@ -792,6 +820,35 @@ def _rewrite_one(sec, text: str, cfg, force: bool) -> tuple[list[dict], str]:
     return blocks or [], ""
 
 
+def cmd_update(a) -> int:
+    """update-check —— 问 GitHub Releases 有没有新版本。"""
+    from . import update as update_mod
+    repo = a.repo or cfg_mod.load().get("update_repo", "") or ""
+    try:
+        rel = update_mod.check(str(repo))
+    except update_mod.UpdateError as e:
+        print(f"检查失败：{e}")
+        return 1
+    if a.json:
+        import json as _json
+        print(_json.dumps({
+            "current": __version__,
+            "latest": (rel.version if rel else __version__),
+            "newer": bool(rel),
+            "page": (rel.page_url if rel else ""),
+            "asset": (rel.asset_name if rel else ""),
+        }, ensure_ascii=False))
+        return 0
+    print(update_mod.describe(rel))
+    if rel:
+        print(f"  下载页: {rel.page_url}")
+        if rel.asset_name:
+            print(f"  安装包: {rel.asset_name}（{rel.asset_size / 1048576:.1f} MB）")
+        if rel.notes:
+            print("\n更新说明：\n" + "\n".join("  " + x for x in rel.notes.splitlines()[:15]))
+    return 0
+
+
 def cmd_llm(a) -> int:
     """llm --test / llm --show —— 看配置与连通性。"""
     cfg = _llm_cfg(a)
@@ -1004,6 +1061,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dpi", type=int, default=150, help="PNG 分辨率，默认 150")
     p.add_argument("--list", action="store_true", help="看这台机器上哪些格式可用")
     p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("update-check", help="看看有没有新版本")
+    p.add_argument("--repo", default="", help="覆盖仓库（owner/name）")
+    p.add_argument("--json", action="store_true", help="机器可读输出")
+    p.set_defaults(func=cmd_update)
 
     p = sub.add_parser("llm", help="看模型配置与连通性")
     p.add_argument("--test", action="store_true", help="发一条测试请求")

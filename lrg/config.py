@@ -15,7 +15,7 @@ GLOBAL_NAME = ".lrg.json"
 
 FIELDS = ["name", "sid", "grade", "klass", "teacher", "date", "course", "school_title"]
 # 除封面信息外，配置文件还放 llm 段（provider/model/base_url/api_key/api_key_env）
-EXTRA_KEYS = ["llm", "profile", "template"]
+EXTRA_KEYS = ["llm", "profile", "template", "update_check", "update_repo"]
 
 
 def global_path() -> Path:

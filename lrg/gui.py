@@ -26,6 +26,7 @@ from pathlib import Path
 from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 from . import __version__
+from . import update as update_mod
 from .config import FIELDS, load, save
 from .jobs import OUTROOT, cancel_job, files_of, path_of, start_job
 
@@ -318,6 +319,7 @@ class App(tk.Tk):
         self.bind("<Control-l>", lambda e: self._clear_log())
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.after(80, self._pump)
+        self.after(2500, self._check_updates_silent)   # 问一次 Releases，不打扰
 
     def _center(self) -> None:
         """按屏幕可用面积定尺寸：1080p 上给足高度，小屏自动缩，绝不让窗口跑到屏幕外。"""
@@ -751,6 +753,13 @@ class App(tk.Tk):
                 w[f"llm_{k}"] = e
             ttk.Label(card, text="例：https://api.deepseek.com/v1 + deepseek-chat",
                       style="Tiny.TLabel").grid(row=1, column=0, sticky="w", pady=(6, 0))
+            upd = tk.Frame(card, bg=CARD)
+            upd.grid(row=1, column=0, sticky="ew", pady=(10, 0))
+            ttk.Label(upd, text=f"当前版本 v{__version__}",
+                      style="Hint.TLabel").pack(side="left")
+            ttk.Button(upd, text="检查更新", style="Ghost.TButton", width=9,
+                       command=self._check_updates_manual).pack(side="left", padx=(10, 0))
+
             self.settings_msg = ttk.Label(card, text="", style="Hint.TLabel")
             self.settings_msg.grid(row=2, column=0, sticky="w", pady=(6, 0))
 
@@ -1067,6 +1076,42 @@ class App(tk.Tk):
             if e is not None:
                 e.delete(0, "end")
                 e.insert(0, str(llm.get(k, "") or ""))
+
+    # ------------------------------------------------------------ 更新
+    def _check_updates_silent(self) -> None:
+        """启动后问一次；断网、限流、没发布过版本，全都安静放过。"""
+        if not self.cfg.get("update_check", True):
+            return
+        threading.Thread(target=self._run_update_check, args=(False,), daemon=True).start()
+
+    def _check_updates_manual(self) -> None:
+        self.settings_msg.configure(text="正在检查…")
+        threading.Thread(target=self._run_update_check, args=(True,), daemon=True).start()
+
+    def _run_update_check(self, manual: bool) -> None:
+        try:
+            rel = update_mod.check(str(self.cfg.get("update_repo", "") or ""))
+        except update_mod.UpdateError as e:
+            if manual:
+                self.after(0, lambda m=str(e): self.settings_msg.configure(text=f"检查失败：{m}"))
+            return
+        if rel is None:
+            if manual:
+                self.after(0, lambda: self.settings_msg.configure(
+                    text=f"已是最新版本（v{__version__}）"))
+            return
+        self.after(0, lambda r=rel: self._offer_update(r))
+
+    def _offer_update(self, rel) -> None:
+        self.settings_msg.configure(text=f"发现新版本 v{rel.version}")
+        notes = (rel.notes or "").strip()
+        if len(notes) > 500:
+            notes = notes[:500] + "…"
+        size = f"\n安装包 {rel.asset_size / 1048576:.1f} MB" if rel.asset_size else ""
+        msg = (f"当前 v{__version__} → 最新 v{rel.version}{size}\n\n"
+               f"{notes}\n\n现在打开下载页？")
+        if messagebox.askyesno("发现新版本", msg, parent=self):
+            webbrowser.open(rel.page_url)
 
     def _save_settings(self) -> None:
         w = self.forms["settings"]

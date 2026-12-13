@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验报告工作台 · 一句话出一份能交的实验报告</title>
+<meta name="description" content="写一句实验目标，出 A3 docx，顺手转 PDF / Markdown / 网页。Logisim 电路图自动配图，交前自动体检打分。Windows 安装包直接装。">
+<link rel="icon" href="img/app.png">
+<style>
+  :root{
+    --bg:#0b1020; --card:#121a2e; --card2:#0f1728; --line:#22304d;
+    --ink:#e8eefc; --dim:#9aa8c4; --accent:#5b9cff; --accent2:#7c5cff;
+    --ok:#3ecf8e; --warn:#ffb454;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.7 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+  header{position:sticky;top:0;z-index:9;backdrop-filter:blur(10px);
+         background:rgba(11,16,32,.78);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:12px;height:62px}
+  .logo{width:30px;height:30px;border-radius:8px;background:#111827;
+        display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;
+        border:1px solid #2a3654}
+  .brand{font-weight:700;letter-spacing:.3px}
+  .nav .sp{flex:1}
+  .nav a{color:var(--dim);font-size:14px;margin-left:18px}
+  .nav a:hover{color:var(--ink)}
+  /* hero */
+  .hero{padding:66px 0 10px;text-align:center}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);
+        border:1px solid var(--line);background:var(--card2);padding:5px 12px;border-radius:999px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  h1{font-size:clamp(30px,5.2vw,52px);line-height:1.18;margin:20px 0 12px;letter-spacing:-.5px}
+  h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent),var(--accent2));
+        -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--dim);font-size:clamp(15px,2vw,18px);max-width:700px;margin:0 auto}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:30px 0 10px}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:11px;
+       font-weight:600;font-size:15px;border:1px solid transparent;transition:.15s}
+  .btn.primary{background:linear-gradient(180deg,#6aa6ff,#4b86f5);color:#06101f;
+               box-shadow:0 10px 26px rgba(90,150,255,.28)}
+  .btn.primary:hover{transform:translateY(-1px);text-decoration:none}
+  .btn.ghost{background:var(--card2);border-color:var(--line);color:var(--ink)}
+  .btn.ghost:hover{border-color:#3b527e;text-decoration:none}
+  .meta{color:var(--dim);font-size:13px;margin-top:8px}
+  /* 图 */
+  .shot{margin:38px 0 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;
+        box-shadow:0 30px 70px rgba(0,0,0,.45);background:var(--card)}
+  .shot img{display:block;width:100%}
+  .cap{color:var(--dim);font-size:13px;text-align:center;margin-top:10px}
+  /* 特性 */
+  section{padding:64px 0}
+  h2{font-size:clamp(22px,3.2vw,30px);margin:0 0 8px;letter-spacing:-.2px}
+  .lead{color:var(--dim);margin:0 0 30px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--dim);font-size:14px}
+  .ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+       background:#18233c;margin-bottom:12px;font-size:17px}
+  /* 步骤 */
+  .steps{counter-reset:s;display:grid;gap:14px}
+  .step{position:relative;padding:16px 18px 16px 62px;background:var(--card);
+        border:1px solid var(--line);border-radius:13px}
+  .step:before{counter-increment:s;content:counter(s);position:absolute;left:18px;top:15px;
+        width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+        background:#1b2740;color:var(--accent);font-weight:700;font-size:14px}
+  .step b{display:block;margin-bottom:2px}
+  .step span{color:var(--dim);font-size:14px}
+  /* 下载表 */
+  table{width:100%;border-collapse:collapse;background:var(--card);
+        border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+  th{background:#101a2d;color:var(--dim);font-weight:600}
+  tr:last-child td{border-bottom:none}
+  code{background:#0a1224;border:1px solid var(--line);border-radius:6px;
+       padding:2px 6px;font-size:13px;font-family:ui-monospace,Consolas,monospace}
+  /* FAQ */
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;
+          padding:14px 18px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:600}
+  details p{color:var(--dim);margin:10px 0 0;font-size:14px}
+  footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--dim);font-size:13px;
+         text-align:center}
+  .tag{display:inline-block;font-size:12px;color:var(--dim);border:1px solid var(--line);
+       border-radius:6px;padding:2px 7px;margin-left:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo">LRG</div>
+    <div class="brand">实验报告工作台</div>
+    <div class="sp"></div>
+    <a href="#feature">功能</a>
+    <a href="#start">怎么用</a>
+    <a href="#download">下载</a>
+    <a href="#faq">问题</a>
+    <a href="https://github.com/MusicLover2024/lab-report-studio" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<div class="wrap hero">
+  <div class="pill"><span class="dot"></span> v2.0.0 · Windows 10/11 · 装好就能用，离线也行</div>
+  <h1>写一句实验目标，<br><em>出一份能交的实验报告</em></h1>
+  <p class="sub">不用再对 Word 的三线表发愁。章节、小标题、推导顺序、插图、图题、页码一次排好；
+     顺手导出 PDF、Markdown、网页；交之前还会给自己打个分。</p>
+
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/MusicLover2024/lab-report-studio/releases/latest">
+      ⬇ 下载 Windows 安装包
+    </a>
+    <a class="btn ghost" href="https://github.com/MusicLover2024/lab-report-studio/releases/latest">
+      绿色版 zip（解压即用）
+    </a>
+  </div>
+  <div class="meta">安装包约 60 MB · 免管理员权限 · 卸载走「设置 → 应用」</div>
+
+  <div class="shot">
+    <img src="img/app.png" alt="实验报告工作台主界面：左边选功能，中间填一句话，右边直接出结果">
+  </div>
+  <div class="cap">主界面就一页：填一句话 → 点按钮 → 右边看日志、产物、得分。</div>
+</div>
+
+<section id="feature" class="wrap">
+  <h2>它替你干掉的，是这些活</h2>
+  <p class="lead">不只是"生成文字"，是把交作业前那一整套杂活接过去。</p>
+  <div class="grid">
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#7fb0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h7M10 16h7"/></svg></div><h3>一句话出全文</h3>
+      <p>说清"做了什么实验"，目的 / 原理 / 内容 / 问题 / 心得按学科习惯铺开，公式和推导链跟着走。</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#7fb0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 6 14h5l-1 7 8-12h-5z"/></svg></div><h3>Logisim 电路图自动配图</h3>
+      <p>把 <code>.circ</code> 拖进来，自动渲染成插图贴进"实验内容"，图题自动编号。</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#7fb0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></div><h3>格式互转</h3>
+      <p>docx → PDF / Markdown / HTML / 纯文本 / PNG，一次可以全出，纯 Python 转换、不装 Office。</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#7fb0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></div><h3>交前自动体检</h3>
+      <p>字数够不够、图表有没有编号、推导链缺哪一环，逐条给问题 + 改法，还会打字数和分数。</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#7fb0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></svg></div><h3>六份内置模板</h3>
+      <p>理工 / 物理 / 化学 / 生物 / 程序设计 / 人文，A4 与 A3 都有；也能直接用老师发的那份 .docx。</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#7fb0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 2v4M14 2v4M10 18v4M14 18v4M2 10h4M2 14h4M18 10h4M18 14h4"/></svg></div><h3>接任意大模型</h3>
+      <p>填自己的 API 地址和 Key 就自动写；不填就出"骨架"，章节和术语都在，句子你自己补。</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>产物长这样</h2>
+  <p class="lead">A3 三线表、封面信息、状态转换表、卡诺图推导、图题编号，全是模板自带。</p>
+  <div class="shot"><img src="img/report.png" alt="生成的 A3 实验报告第一页"></div>
+  <div class="cap">一句话生成的第一页：课程 / 实验名称 / 目的 / 原理 / 状态转换表，一次到位。</div>
+</section>
+
+<section id="start" class="wrap">
+  <h2>三步，五分钟</h2>
+  <p class="lead">不需要懂命令行，也不需要 Python。</p>
+  <div class="steps">
+    <div class="step"><b>装</b><span>下 <code>LabReportStudio-Setup-2.0.0.exe</code>，双击，下一步到底。桌面上会多一个「实验报告工作台」。</span></div>
+    <div class="step"><b>写一句话</b><span>比如「用 0.1 mol/L 的 NaOH 滴定未知浓度盐酸并求浓度」「同步模 5 计数器，并构成 11011 序列发生器」。</span></div>
+    <div class="step"><b>点「生成报告」</b><span>产物页签里就是 docx / PDF / Markdown；右下角同时给出体检分和要改的地方。</span></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>做完了，长这样</h2>
+  <div class="shot"><img src="img/result.png" alt="生成完成后的日志、得分与产物列表"></div>
+  <div class="cap">左边是这一步在干什么，右边是分数和产物；那行灰字是可以复制到终端的等价命令。</div>
+</section>
+
+<section id="download" class="wrap">
+  <h2>下载</h2>
+  <p class="lead">都在 GitHub Releases 里，<a href="https://github.com/MusicLover2024/lab-report-studio/releases/latest">点这里看最新版</a>。</p>
+  <table>
+    <tr><th>你的情况</th><th>下这个</th><th>怎么用</th></tr>
+    <tr><td>Windows 10/11，想装了就用</td><td><code>LabReportStudio-Setup-*.exe</code></td><td>双击安装，开始菜单里打开</td></tr>
+    <tr><td>不想安装 / 放 U 盘</td><td><code>LabReportStudio-*-win64.zip</code></td><td>解压，双击 <code>LabReportStudio.exe</code>（或 <code>安装.bat</code>）</td></tr>
+    <tr><td>已经装了 Python，想用命令行</td><td><code>lab_report_studio-*.whl</code></td><td><code>pip install 那个.whl</code>，然后 <code>lrg app</code></td></tr>
+  </table>
+  <p class="meta" style="margin-top:14px">装好以后，程序每次启动会自己问一次有没有新版本；也可以在「设置」页点「检查更新」。</p>
+</section>
+
+<section id="faq" class="wrap">
+  <h2>常被问到的</h2>
+  <details open><summary>没配大模型，能用吗？</summary>
+    <p>能，而且默认就是这个模式。出来的是骨架：章节、小标题、术语、推导顺序都对，具体句子要自己补。
+       体检、转格式、渲染电路图、模板分析，全都不联网。</p></details>
+  <details><summary>会不会被看出是 AI 写的？</summary>
+    <p>离线模式不会——它只给结构，句子是你写的。接了模型的话，建议把生成的内容当草稿，用自己的话过一遍：
+       这门课交的是理解，不是排版。</p></details>
+  <details><summary>学校发了模板，必须用学校的格式怎么办？</summary>
+    <p>把那份 .docx 拖进「老师的模板」框，程序会按它的章节行来填，字号、表格、页边距都跟着走。</p></details>
+  <details><summary>生成的 PDF 有点走样？</summary>
+    <p>内置转换是纯 Python 的，复杂表格偶尔会偏。要精确就用 Word 打开 docx 另存为 PDF。</p></details>
+  <details><summary>支持 macOS / Linux 吗？</summary>
+    <p>命令行部分（<code>pip install</code> 之后）都能跑；图形界面和安装包目前只做了 Windows。</p></details>
+</section>
+
+<footer>
+  <div class="wrap">
+    MIT License · <a href="https://github.com/MusicLover2024/lab-report-studio">GitHub</a> ·
+    <a href="https://github.com/MusicLover2024/lab-report-studio/issues">反馈问题</a>
+    <div style="margin-top:8px">写给要交实验报告的人。请把它当排版和草稿工具，实验数据与结论请自己负责。</div>
+  </div>
+</footer>
+
+</body>
+</html>

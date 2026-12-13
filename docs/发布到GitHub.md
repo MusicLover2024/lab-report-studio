@@ -22,12 +22,12 @@ Get-ChildItem -Recurse -File -Include *.md,*.toml |
     Set-Content $_ -NoNewline }
 ```
 
-顺手把 `LICENSE` 里的 `Copyright (c) 2026 logisim-report-gen contributors` 改成你的名字（或保留集体的写法，看你）。
+顺手把 `LICENSE` 里的 `Copyright (c) 2026 lab-report-studio contributors` 改成你的名字（或保留集体的写法，看你）。
 
 ## 1. 确认没有把私货带进去
 
 ```bash
-cd logisim-report-gen
+cd lab-report-studio
 git status --short            # 应该只有你要公开的文件
 git check-ignore -v .lrg.json assets/实验报告模版.docx out/
 ```
@@ -53,7 +53,7 @@ grep -rn "sk-[A-Za-z0-9]\{20,\}" --exclude-dir=.git --exclude-dir=out .
 ```bash
 git add -A
 git add --renormalize .      # 让 .gitattributes 的换行规则生效
-git commit -m "feat: 实验报告生成器 1.7.0（含桌面应用与转格式）"
+git commit -m "feat: 实验报告工作台 2.0.0（安装包 + 自动更新 + 内置模板）"
 git branch -M main
 ```
 
@@ -61,7 +61,7 @@ git branch -M main
 
 网页操作：右上角 **+** → **New repository**
 
-- Repository name：`logisim-report-gen`
+- Repository name：`lab-report-studio`
 - Description：`实验报告生成器：一句话出 docx、按评分点体检、docx→PDF/MD/HTML，数电实验自动渲染 .circ`
 - 选 **Public**
 - **不要**勾 Add a README / .gitignore / license（本地已经有，勾了会冲突）
@@ -69,7 +69,7 @@ git branch -M main
 ## 4. 推上去
 
 ```bash
-git remote add origin https://github.com/你的用户名/logisim-report-gen.git
+git remote add origin https://github.com/你的用户名/lab-report-studio.git
 git push -u origin main
 ```
 
@@ -79,26 +79,57 @@ git push -u origin main
 
 | 位置 | 设置 | 理由 |
 | --- | --- | --- |
-| Settings → General → Topics | `lab-report` `docx` `logisim` `education` `python` | 别人搜索时能找到 |
-| Settings → Pages | 不用开 | 这项目不需要站点 |
-| Settings → Actions → General | Workflow permissions 选 Read and write | 以后发 Release 要传附件 |
-| Settings → Branches | 给 `main` 加保护：要求 CI 通过 | 保险 |
+| Settings → General → Topics | `lab-report` `docx` `logisim` `education` `python` `tkinter` | 别人搜索时能找到 |
+| Settings → Pages | **要开**：Source 选 `Deploy from a branch`，分支 `main`、目录 `/docs` | `docs/index.html` 就是下载页，开完地址是 `https://musiclover2024.github.io/lab-report-studio/` |
+| Settings → Actions → General | Workflow permissions 选 **Read and write** | `release.yml` 要往 Releases 传附件 |
+| Settings → Branches | 给 `main` 加保护：要求 CI 通过 | 保险，别把红的合进去 |
 
-CI 配置在 `.github/workflows/ci.yml`，推上去就会跑：Ubuntu + Windows × Python 3.9/3.11/3.12，跑完再冒烟执行一次「生成 + 体检」。第一次跑大概率全绿；如果 Windows 那格红了，多半是 `.circ` 渲染找不到 Java，那一步不影响结论。
+CI 在 `.github/workflows/ci.yml`：`test` 这一格（Python 3.12 / Ubuntu）是**必过项**，`compat` 那一组（3.10–3.12 × Ubuntu/Windows）是参考项，红了不挡合并。
+发版走 `.github/workflows/release.yml`：推 `v*` 的 tag 就自动出三样东西。
 
-## 6. 打标签、发 Release
+## 6. 发版：推一个 tag 就够
 
 ```bash
-git tag -a v1.7.0 -m "1.7.0：桌面应用 + 转格式"
-git push origin v1.7.0
+git tag -a v2.0.0 -m "2.0.0：安装包 + 自动更新 + 内置 6 套模板"
+git push origin v2.0.0
 ```
 
-网页：**Releases** → **Draft a new release** → 选 `v1.7.0` → 标题写 `1.7.0` → 说明直接从 `CHANGELOG.md` 粘 1.7.0 那一节 → 把 `dist/logisim_report_gen-1.7.0-py3-none-any.whl` 拖进附件 → Publish。
+推上去之后，GitHub Actions 会自动：
 
-别人就能：
+1. 跑一遍 `pytest`（不过就不发）；
+2. 用 PyInstaller 打出 `dist\LabReportStudio\`，再用 Inno Setup 出安装包；
+3. 打绿色版 zip、打 wheel；
+4. 建一个 Release，把这三样挂上去：
+
+| 资产 | 给谁 |
+| --- | --- |
+| `LabReportStudio-Setup-2.0.0.exe` | 普通用户，双击安装 |
+| `LabReportStudio-2.0.0-win64.zip` | 不想装 / 放 U 盘的人 |
+| `lab_report_studio-2.0.0-py3-none-any.whl` | 已经装了 Python 的人 |
+
+**本地先试一遍**（不想等 CI）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1      # 出 exe + zip
+# 装了 Inno Setup 再出安装包：
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss /DMyVersion=2.0.0
+```
+
+## 6.5 发布检查清单（照着打勾）
+
+- [ ] `lrg --version` 是 `2.0.0`，`pyproject.toml` 与 `lrg/__init__.py` 一致
+- [ ] `pytest` 全绿
+- [ ] `CHANGELOG.md` 有 `[2.0.0]` 一节
+- [ ] `docs/index.html` 里的版本号、下载链接指向 `releases/latest`
+- [ ] 仓库 Settings → Pages 已开，页面能打开
+- [ ] `git tag -a v2.0.0 && git push origin v2.0.0`，等 Actions 绿
+- [ ] Release 里三个资产都在；下载安装包在新机器上装一遍
+- [ ] 装好的程序启动后，「设置 → 检查更新」提示「已是最新版本」
+
+发布后别人就能：
 
 ```bash
-pip install https://github.com/你的用户名/logisim-report-gen/releases/download/v1.7.0/logisim_report_gen-1.7.0-py3-none-any.whl
+pip install https://github.com/<用户名>/lab-report-studio/releases/download/v2.0.0/lab_report_studio-2.0.0-py3-none-any.whl
 lrg app
 ```
 
@@ -113,7 +144,7 @@ lrg app
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
 | `push` 报 `remote contains work that you do not have locally` | 建仓库时勾了 README | `git pull --rebase origin main` 再推 |
-| `fatal: not a git repository` | 在上一级目录执行 | `cd logisim-report-gen` |
+| `fatal: not a git repository` | 在上一级目录执行 | `cd lab-report-studio` |
 | 中文文件名在 GitHub 显示成乱码 | 浏览器端正常，`git config core.quotepath false` 只是本地显示 | 忽略即可 |
 | CI 在 Ubuntu 上失败 | 中文字体缺失导致 PDF 断言差异 | 相关测试应标 `skipif`；提 issue 我来补 |
 | 推送被拒 `Authentication failed` | 用了账号密码 | 换 Personal Access Token，见第 4 步 |

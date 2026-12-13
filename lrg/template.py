@@ -59,19 +59,30 @@ def _blank_line(doc, segments):
     return p
 
 
-def build_template(out: str | Path, school: str = "×××大学  数字电子技术基础实验报告",
+def build_template(out: str | Path, school: str = "×××大学  实验报告",
                    section_names: list[str] | None = None,
-                   course: str = "电子技术基础") -> Path:
-    """生成一个通用模板。section_names 给定时按它排章节行（配合学科预设）。"""
+                   course: str = "实验报告", paper: str = "a3") -> Path:
+    """生成一个通用模板。
+
+    section_names 给定时按它排章节行（配合学科预设）。
+    paper: a3（29.7×42.01cm，理工科常见的表格版式）/ a4（21×29.7cm，通用）。
+    """
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
 
     doc = Document()
     sec = doc.sections[0]
     sec.orientation = WD_ORIENT.PORTRAIT
-    sec.page_width = Cm(29.7)
-    sec.page_height = Cm(42.01)
-    sec.left_margin = sec.right_margin = Cm(3.17)
+    if str(paper).lower() == "a4":
+        sec.page_width = Cm(21.0)
+        sec.page_height = Cm(29.7)
+        sec.left_margin = sec.right_margin = Cm(2.54)
+        col_cm = [w * 0.707 for w in COL_CM]
+    else:
+        sec.page_width = Cm(29.7)
+        sec.page_height = Cm(42.01)
+        sec.left_margin = sec.right_margin = Cm(3.17)
+        col_cm = list(COL_CM)
     sec.top_margin = sec.bottom_margin = Cm(2.54)
 
     title = doc.add_paragraph()
@@ -117,11 +128,11 @@ def build_template(out: str | Path, school: str = "×××大学  数字电子技
             r0.add_break()
 
     for row in table.rows:
-        for i, w in enumerate(COL_CM):
+        for i, w in enumerate(col_cm):
             row.cells[i].width = Cm(w)
 
     # tblGrid 决定列宽，必须一起改，否则 Word 会按等分渲染
-    for i, w in enumerate(COL_CM):
+    for i, w in enumerate(col_cm):
         table.columns[i].width = Cm(w)
     tbl_pr = table._tbl.tblPr
     layout = OxmlElement("w:tblLayout")
@@ -160,3 +171,68 @@ if __name__ == "__main__":
     import sys
     target = sys.argv[1] if len(sys.argv) > 1 else "assets/template.docx"
     print(build_template(target))
+
+
+# ---------------------------------------------------------------- 内置模板登记表
+
+def _registry_file() -> Path:
+    return Path(__file__).resolve().parent / "data" / "templates.json"
+
+
+def builtin_templates() -> list[dict]:
+    """内置模板清单（lrg/data/templates.json）。文件缺了就当没有，不影响自造模板。"""
+    f = _registry_file()
+    if not f.exists():
+        return []
+    try:
+        import json
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return list(data.get("templates") or [])
+
+
+def builtin_dir() -> Path:
+    """模板 docx 所在目录：包内优先，其次仓库 assets/。"""
+    pkg = Path(__file__).resolve().parent / "assets" / "templates"
+    if pkg.exists():
+        return pkg
+    return Path(__file__).resolve().parent.parent / "assets" / "templates"
+
+
+def template_path(entry: dict) -> Path:
+    """登记表里的一条 → 实际 docx 路径（只取文件名，兼容旧的 templates/ 前缀）。"""
+    return builtin_dir() / Path(str(entry.get("file", ""))).name
+
+
+def find_builtin(key: str) -> dict | None:
+    """按 id / 中文名 / 英文名模糊找一份内置模板。"""
+    k = (key or "").strip().lower()
+    if not k:
+        return None
+    for t in builtin_templates():
+        if k in (str(t.get("id", "")).lower(), str(t.get("name", "")).lower()):
+            return t
+    for t in builtin_templates():
+        hay = " ".join(str(t.get(x, "")) for x in ("id", "name", "desc")).lower()
+        if k in hay:
+            return t
+    return None
+
+
+def resolve_template(arg: str | None) -> tuple[Path | None, str]:
+    """`--template` 的值 → (docx 路径, 建议学科)。
+
+    先当路径看（用户自己的模板优先）；不是路径就查内置清单。
+    查不到返回 (None, "")，由调用方报错。
+    """
+    if not arg:
+        return None, ""
+    p = Path(arg).expanduser()
+    if p.exists():
+        return p, ""
+    t = find_builtin(arg)
+    if not t:
+        return None, ""
+    f = template_path(t)
+    return (f if f.exists() else None), str(t.get("profile", ""))

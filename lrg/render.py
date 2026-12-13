@@ -18,7 +18,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent      # logisim-report-gen/
+ROOT = Path(__file__).resolve().parent.parent      # lab-report-studio/
 JAVA_SRC = Path(__file__).resolve().parent / "java"   # 随包分发，pip 装上也能出图
 JAVA_CLASSES = JAVA_SRC / "classes"
 _REPO_CLASSES = ROOT.parent / "logisim_classes"     # 解压出来的 Logisim 本体

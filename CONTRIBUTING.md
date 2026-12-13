@@ -5,8 +5,8 @@
 ## 跑起来
 
 ```bash
-git clone https://github.com/MusicLover2024/logisim-report-gen.git
-cd logisim-report-gen
+git clone https://github.com/MusicLover2024/lab-report-studio.git
+cd lab-report-studio
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev,export]"
 pytest -q
@@ -16,7 +16,7 @@ pytest -q
 
 ## 提 PR 前
 
-1. `pytest -q` 全绿（现在是 64 条）。
+1. `pytest -q` 全绿（现在是 82 条）。
 2. 新行为要有测试。这个仓库的测试都是「跑真的」——真的生成 docx 再用 `python-docx` 读回来断言，不 mock。
 3. 用户体验上的改动，请顺带更新 README 对应段落；版本号与 `CHANGELOG.md` 一起动。
 4. 提交信息写清楚「改了什么 + 为什么」，中英文都行。

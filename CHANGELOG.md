@@ -2,6 +2,32 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.0] — 2026-12-13
+
+从「一个脚本」变成「一个能装的软件」：出安装包、软件内自动检查更新、内置模板、面向所有学科。
+
+### 新增
+
+- **安装包**：`packaging/create_installer.ps1`（PyInstaller onedir）+ `packaging/installer.iss`（Inno Setup）+ `packaging/Install.ps1`（免管理员、开快捷方式、登记卸载）。推 `v*` tag 由 `.github/workflows/release.yml` 自动出 setup.exe、绿色版 zip、wheel。
+- **软件内自动检查更新**：`lrg/update.py` 读 GitHub Releases（`api.github.com/repos/.../releases/latest`），比较版本、挑安装包资产；启动 2.5 秒后静默问一次，有新版本弹窗，「设置」页也可手动「检查更新」。全程不阻塞界面。
+- **`lrg update-check`**：命令行版检查，`--json` 给机器读。
+- **六份内置模板**：理工通用 / 大学物理 / 化学 / 生物 / 程序设计 / 人文社科（`tools/make_templates.py` 生成，登记在 `lrg/data/templates.json`）；`gen --template 化学` 直接按名取用，`lrg template list` 列出来。
+- **下载页**：`docs/index.html`（GitHub Pages 可直接开），含下载方式、三步上手、功能与常见问题。
+- **命令行参考独立成页**：`docs/命令行.md`，由 `lrg <cmd> --help` 自动抽取，跟代码同步。
+
+### 变更
+
+- 项目改名 **Lab Report Studio / 实验报告工作台**（包名仍为 `lrg`），定位从「数电实验报告」扩到所有学科的实验报告。
+- README 重写：先讲「装哪个、怎么用三步」，再讲功能和学科；深水区的命令细节挪进 `docs/命令行.md`。
+- 打包体积 193 MB → 97 MB：`packaging/hooks/hook-pymupdf.py` 覆盖上游 hook，不再把 `pymupdf/layout`（OCR，49 MB）、`mupdf-devel`、`onnxruntime` 打进来；并排除 pytest/numpy/pandas/matplotlib/PyQt 等。
+- PyInstaller 冻结后 `ROOT` 指向 exe 所在目录（产物不再落在 `_internal\out\`）。
+- `lrg/__init__.py` 版本 1.7.0 → 2.0.0。
+
+### 修复
+
+- `lrg --version` 之前不存在（argparse 子命令装不下全局参数），现在 `main()` 先探一次 `-V/--version`。
+- 冻结后 `installer`/`generator` 取模板目录走 `_MEIPASS`，内置模板在 exe 里也能读。
+
 ## [1.7.0] — 2026-12-12
 
 桌面应用（`lrg app`）第一版做完并重做了一遍界面。
@@ -91,11 +117,12 @@
 - `.circ` 渲染：内嵌精简 Java 渲染器，把 Logisim 电路导出成 PNG 插入正文。
 - `lrg audit`：按评分点打分（字数、图表、设计链、格式），逐条给改法。
 
-[1.7.0]: https://github.com/MusicLover2024/logisim-report-gen/compare/v1.6.0...v1.7.0
-[1.6.0]: https://github.com/MusicLover2024/logisim-report-gen/compare/v1.5.0...v1.6.0
-[1.5.0]: https://github.com/MusicLover2024/logisim-report-gen/compare/v1.4.0...v1.5.0
-[1.4.0]: https://github.com/MusicLover2024/logisim-report-gen/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/MusicLover2024/logisim-report-gen/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/MusicLover2024/logisim-report-gen/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/MusicLover2024/logisim-report-gen/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/MusicLover2024/logisim-report-gen/releases/tag/v1.0.0
+[2.0.0]: https://github.com/MusicLover2024/lab-report-studio/compare/v1.7.0...v2.0.0
+[1.7.0]: https://github.com/MusicLover2024/lab-report-studio/compare/v1.6.0...v1.7.0
+[1.6.0]: https://github.com/MusicLover2024/lab-report-studio/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/MusicLover2024/lab-report-studio/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/MusicLover2024/lab-report-studio/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/MusicLover2024/lab-report-studio/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/MusicLover2024/lab-report-studio/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/MusicLover2024/lab-report-studio/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/MusicLover2024/lab-report-studio/releases/tag/v1.0.0
