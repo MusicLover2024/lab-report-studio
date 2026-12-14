@@ -10,6 +10,7 @@
 
 - **非中文区域的 Windows 上 CLI 打印中文会崩**：区域设置是 en-US 时，重定向输出的默认编码是 cp1252，`print("实验…")` 直接抛 `UnicodeEncodeError`，命令以 1 退出——GitHub 的 windows runner 正是如此，`Release` 工作流的「先跑测试」就挂在这里。现在 `cli.main()` 开场调 `_utf8_stdio()`：装得下中文的编码（gbk、utf-8）原样不动；装不下的切到 UTF-8（`errors="replace"`），控制台再顺手切到代码页 65001。
 - 更新检查撞上 GitHub 限流（403/429，共享出口常见）时，退回读 `releases/latest` 网页跳转拿版本号，不再直接报「限流」。补 4 条测试。
+- `pyproject.toml` 里的版本号改为从 `lrg/__init__.py` 动态读取（之前写死 `2.0.0`，2.0.1 的 wheel 因此叫成 `lab_report_studio-2.0.0-py3-none-any.whl`）。
 - 测试里读子进程输出一律显式指定 UTF-8，不再依赖父进程的 locale（否则在另一套区域设置的机器上会解码失败）。
 
 ### 其他

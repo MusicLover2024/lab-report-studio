@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lab-report-studio"
-version = "2.0.0"
+dynamic = ["version"]
 description = "通用实验报告生成器：给定实验目标或用学校模板，生成 docx 报告、体检打分并改写；数电/电路实验支持 .circ 自动出图，可接大模型"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -38,6 +38,10 @@ Homepage = "https://github.com/MusicLover2024/lab-report-studio"
 
 [tool.setuptools]
 include-package-data = true
+
+# 版本号只认 lrg/__init__.py 一处，别在 pyproject 里再写一份（2.0.1 的 wheel 曾因此叫成 2.0.0）
+[tool.setuptools.dynamic]
+version = { attr = "lrg.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["lrg*"]
