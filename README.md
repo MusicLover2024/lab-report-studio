@@ -34,9 +34,9 @@
 
 | 你的情况 | 下这个 | 怎么用 |
 | --- | --- | --- |
-| Windows 10/11，想装了就用 | `LabReportStudio-Setup-2.0.0.exe` | 双击，下一步到底，开始菜单里打开 |
-| 不想安装 / 放 U 盘带着 | `LabReportStudio-2.0.0-win64.zip` | 解压，双击 `LabReportStudio.exe` |
-| 已经装了 Python | `lab_report_studio-2.0.0-py3-none-any.whl` | `pip install` 之后敲 `lrg app` |
+| Windows 10/11，想装了就用 | `LabReportStudio-Setup-2.0.1.exe` | 双击，下一步到底，开始菜单里打开 |
+| 不想安装 / 放 U 盘带着 | `LabReportStudio-2.0.1-win64.zip` | 解压，双击 `LabReportStudio.exe` |
+| 已经装了 Python | `lab_report_studio-2.0.1-py3-none-any.whl` | `pip install` 之后敲 `lrg app` |
 
 不需要管理员权限，不写系统目录。装好后**每次启动会自己问一次有没有新版本**，也可以在「设置」页点「检查更新」。
 
@@ -115,7 +115,7 @@ lrg gen --goal "..." --template 我们学校的模板.docx --audit
 ## 没装客户端？用 pip
 
 ```bash
-pip install lab_report_studio-2.0.0-py3-none-any.whl
+pip install lab_report_studio-2.0.1-py3-none-any.whl
 lrg init --name 张三 --sid 202600000000 --klass 9      # 填一次，后面不用再填
 lrg gen --goal "测定未知盐酸浓度" --out 报告.docx --pdf
 lrg audit --docx 报告.docx --md 体检.md                 # 改完再体检一次
