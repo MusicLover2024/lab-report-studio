@@ -1084,7 +1084,39 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def _utf8_stdio() -> None:
+    """非中文区域设置的 Windows 上，重定向输出是 cp1252/cp437，打印中文会
+    UnicodeEncodeError（GitHub 的 windows runner 就是这样，CI 的 Release 因此挂过）。
+    装得下中文的编码（gbk、utf-8）原样不动；装不下的切到 UTF-8，切不了时
+    至少退化成替换字符——绝不能因为一句中文提示把命令崩掉。"""
+    switched = False
+    for stream in (sys.stdout, sys.stderr):
+        enc = (getattr(stream, "encoding", "") or "").lower()
+        if not enc or enc.replace("_", "-").startswith("utf"):
+            continue
+        try:
+            "中文".encode(enc)
+            continue                       # gbk 之类装得下中文，保持不变
+        except (UnicodeEncodeError, LookupError):
+            pass
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+            switched = True
+        except (AttributeError, ValueError, OSError):
+            try:
+                stream.reconfigure(errors="replace")
+            except Exception:              # noqa: BLE001 - pytest 的捕获流等
+                pass
+    if switched and sys.platform == "win32" and sys.stdout.isatty():
+        try:                               # 控制台也切到 65001，免得输出乱码
+            import ctypes
+            ctypes.windll.kernel32.SetConsoleOutputCP(65001)
+        except Exception:                  # noqa: BLE001
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _utf8_stdio()
     # `lrg --version` 是最常用的一行（提 issue 第一句就是它）；sub-parser 装不下全局参数，这里先接
     probe = list(sys.argv[1:] if argv is None else argv)
     if probe and probe[0] in ("-V", "--version", "-v"):

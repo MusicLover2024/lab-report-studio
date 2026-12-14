@@ -144,7 +144,7 @@ def test_llm_config_priority(monkeypatch):
 def _run(args, cwd):
     env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONUTF8="1")
     return subprocess.run([sys.executable, "-m", "lrg", *args], cwd=cwd, env=env,
-                          capture_output=True, text=True, timeout=180)
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
 
 
 def test_cli_gen_offline_then_audit(tmp_path):

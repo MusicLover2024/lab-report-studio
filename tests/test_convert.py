@@ -124,11 +124,11 @@ def test_cli_export(tmp_path: Path):
     env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONUTF8="1")
     r = subprocess.run([sys.executable, "-m", "lrg", "export", str(src),
                         "--to", "md,txt", "-o", str(tmp_path / "out")],
-                       capture_output=True, text=True, env=env, cwd=str(ROOT))
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, cwd=str(ROOT))
     assert r.returncode == 0, r.stderr
     assert (tmp_path / "out" / "cli.md").exists()
     assert (tmp_path / "out" / "cli.txt").exists()
 
     r2 = subprocess.run([sys.executable, "-m", "lrg", "export", "--list"],
-                        capture_output=True, text=True, env=env, cwd=str(ROOT))
+                        capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, cwd=str(ROOT))
     assert r2.returncode == 0 and "html" in r2.stdout

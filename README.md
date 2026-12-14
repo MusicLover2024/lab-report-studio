@@ -158,7 +158,7 @@ git clone https://github.com/MusicLover2024/lab-report-studio
 cd lab-report-studio
 python -m venv .venv && .venv\Scripts\activate     # Windows
 pip install -e ".[dev,export]"
-pytest -ra                                          # 82 个测试
+pytest -ra                                          # 89 个测试
 lrg app                                             # 直接跑界面
 ```
 
